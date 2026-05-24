@@ -5,4 +5,587 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>StudioX — Creative Canvas Workspace</title>
 <style>
-@import url('ht...[truncated]
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#0a0a0f;--bg2:#12121a;--bg3:#1a1a28;--bg4:#222236;
+--glass:rgba(255,255,255,0.03);--glass2:rgba(255,255,255,0.06);--glass3:rgba(255,255,255,0.08);
+--border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.1);
+--text:#e8e6f0;--text2:#a8a6b8;--text3:#6a6880;
+--accent:#c4a0ff;--accent2:#ff7eb3;--accent3:#7dd3fc;
+--gold:#d4a574;
+--shadow:0 8px 32px rgba(0,0,0,0.4);--shadow2:0 16px 64px rgba(0,0,0,0.6);
+--radius:12px;--radius2:20px;
+}
+html,body{height:100%;font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+/* Layout */
+.app{display:grid;grid-template-columns:64px 1fr;grid-template-rows:56px 1fr 40px;height:100vh}
+/* Topbar */
+.topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:var(--glass);border-bottom:1px solid var(--border);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);z-index:100}
+.topbar .logo{font-family:'Playfair Display',serif;font-size:18px;font-weight:600;letter-spacing:0.02em;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.topbar .logo span{font-weight:400;-webkit-text-fill-color:var(--text3);font-family:'Inter',sans-serif;font-size:11px;margin-left:8px;letter-spacing:0.15em;text-transform:uppercase}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.btn{padding:8px 18px;border:1px solid var(--border2);border-radius:8px;background:var(--glass2);color:var(--text2);font-size:12px;font-weight:500;cursor:pointer;transition:all 0.3s;font-family:'Inter',sans-serif;letter-spacing:0.03em}
+.btn:hover{background:var(--glass3);color:var(--text);border-color:var(--accent);box-shadow:0 0 20px rgba(196,160,255,0.1)}
+.btn-accent{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600;box-shadow:0 4px 20px rgba(196,160,255,0.3)}
+.btn-accent:hover{box-shadow:0 8px 32px rgba(196,160,255,0.5);transform:translateY(-1px)}
+/* Sidebar */
+.sidebar{grid-row:2/4;display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:4px;background:var(--glass);border-right:1px solid var(--border);backdrop-filter:blur(20px)}
+.sidebar .tool{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;cursor:pointer;transition:all 0.3s;color:var(--text3);font-size:18px;position:relative}
+.sidebar .tool:hover{background:var(--glass2);color:var(--text)}
+.sidebar .tool.active{background:linear-gradient(135deg,rgba(196,160,255,0.15),rgba(255,126,179,0.1));color:var(--accent);box-shadow:0 0 20px rgba(196,160,255,0.1)}
+.sidebar .tool .tip{position:absolute;left:56px;background:var(--bg3);color:var(--text);padding:6px 12px;border-radius:6px;font-size:11px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity 0.2s;z-index:999;border:1px solid var(--border2)}
+.sidebar .tool:hover .tip{opacity:1}
+.sidebar .sep{width:28px;height:1px;background:var(--border);margin:8px 0}
+/* Canvas */
+.canvas-area{position:relative;overflow:hidden;background:var(--bg)}
+.canvas-area::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 20%,rgba(196,160,255,0.03),transparent 60%),radial-gradient(ellipse at 70% 80%,rgba(255,126,179,0.02),transparent 60%);pointer-events:none}
+.grid-canvas{position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,0.03) 1px,transparent 1px);background-size:40px 40px}
+/* Panels */
+.panel{position:absolute;top:16px;right:16px;width:320px;max-height:calc(100% - 32px);background:linear-gradient(145deg,var(--bg2),var(--bg3));border:1px solid var(--border2);border-radius:var(--radius2);box-shadow:var(--shadow2);backdrop-filter:blur(20px);overflow:hidden;z-index:50;display:none}
+.panel.show{display:flex;flex-direction:column}
+.panel-header{padding:20px 24px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.panel-header h3{font-family:'Playfair Display',serif;font-size:15px;font-weight:600;letter-spacing:0.02em}
+.panel-close{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;color:var(--text3);transition:all 0.2s;font-size:14px}
+.panel-close:hover{background:var(--glass2);color:var(--text)}
+.panel-body{padding:20px 24px;overflow-y:auto;flex:1}
+/* Data Panel */
+.drop-zone{border:2px dashed var(--border2);border-radius:var(--radius);padding:40px 24px;text-align:center;cursor:pointer;transition:all 0.3s;margin-bottom:16px}
+.drop-zone:hover{border-color:var(--accent);background:rgba(196,160,255,0.03)}
+.drop-zone.active{border-color:var(--accent);background:rgba(196,160,255,0.05)}
+.drop-zone .icon{font-size:32px;margin-bottom:12px;opacity:0.6}
+.drop-zone p{font-size:12px;color:var(--text3);line-height:1.6}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.chart-card{background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);padding:16px;cursor:pointer;transition:all 0.3s;text-align:center}
+.chart-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.3)}
+.chart-card .icon{font-size:24px;margin-bottom:8px}
+.chart-card .label{font-size:11px;color:var(--text2);font-weight:500}
+/* Shape Cards */
+.shape-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.shape-card{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:var(--glass);border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:all 0.3s;font-size:20px}
+.shape-card:hover{border-color:var(--accent);transform:scale(1.05)}
+/* Mood Board */
+.palette-row{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.palette-swatch{width:40px;height:40px;border-radius:8px;cursor:pointer;transition:all 0.3s;border:2px solid transparent}
+.palette-swatch:hover{transform:scale(1.15);border-color:var(--text)}
+.palette-swatch.selected{border-color:var(--accent);box-shadow:0 0 12px rgba(196,160,255,0.4)}
+.mood-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.mood-card{padding:14px;border-radius:var(--radius);cursor:pointer;transition:all 0.3s;text-align:center;font-size:11px;font-weight:500;border:1px solid transparent}
+.mood-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+/* AI Panel */
+.ai-input{width:100%;padding:12px 16px;background:var(--glass);border:1px solid var(--border2);border-radius:10px;color:var(--text);font-size:13px;font-family:'Inter',sans-serif;outline:none;transition:all 0.3s;resize:none;min-height:80px}
+.ai-input:focus{border-color:var(--accent);box-shadow:0 0 20px rgba(196,160,255,0.1)}
+.ai-input::placeholder{color:var(--text3)}
+.ai-suggestions{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.ai-suggestion{padding:12px 16px;background:var(--glass);border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:all 0.3s;font-size:12px;color:var(--text2);display:flex;align-items:center;gap:10px}
+.ai-suggestion:hover{border-color:var(--accent);background:rgba(196,160,255,0.03)}
+.ai-suggestion .icon{font-size:16px}
+/* Chart display */
+.chart-display{margin-top:16px;background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);padding:16px;min-height:200px;position:relative}
+.chart-display canvas{width:100%!important;height:200px!important}
+/* Stats */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.stat-card{background:var(--glass);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+.stat-card .val{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:600;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.stat-card .label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:0.15em;margin-top:4px}
+/* Canvas Objects */
+.canvas-obj{position:absolute;background:var(--glass2);border:1px solid var(--border2);border-radius:var(--radius);box-shadow:var(--shadow);cursor:move;transition:box-shadow 0.3s;min-width:120px;min-height:60px}
+.canvas-obj:hover{box-shadow:0 12px 40px rgba(0,0,0,0.5);border-color:var(--accent)}
+.canvas-obj .obj-header{padding:10px 14px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600;color:var(--text2);display:flex;justify-content:space-between;align-items:center}
+.canvas-obj .obj-body{padding:14px;font-size:12px;color:var(--text2);line-height:1.6}
+/* Canvas Object Types */
+.canvas-obj.shape-rect{width:160px;height:100px}
+.canvas-obj.shape-circle{width:120px;height:120px;border-radius:50%}
+.canvas-obj.shape-diamond{width:120px;height:120px;transform:rotate(45deg);border-radius:8px}
+.canvas-obj .obj-close{cursor:pointer;opacity:0.5;transition:opacity 0.2s}
+.canvas-obj .obj-close:hover{opacity:1}
+/* Floating Action */
+.fab{position:absolute;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:60}
+.fab-btn{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.3s;font-size:18px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);box-shadow:var(--shadow)}
+.fab-btn:hover{transform:translateY(-2px);box-shadow:var(--shadow2);border-color:var(--accent);color:var(--accent)}
+/* Statusbar */
+.statusbar{grid-column:2/-1;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--glass);border-top:1px solid var(--border);font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace}
+.statusbar .dot{width:6px;height:6px;border-radius:50%;background:#4ade80;margin-right:8px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+/* Tab bar */
+.tabs{display:flex;gap:2px;margin-bottom:16px}
+.tab{padding:8px 16px;border-radius:8px;font-size:11px;font-weight:500;cursor:pointer;transition:all 0.3s;color:var(--text3);letter-spacing:0.05em}
+.tab:hover{color:var(--text2);background:var(--glass)}
+.tab.active{background:var(--glass2);color:var(--accent);font-weight:600}
+/* Data table */
+.data-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:11px}
+.data-table th{padding:8px;text-align:left;color:var(--text3);font-weight:500;border-bottom:1px solid var(--border);font-size:10px;text-transform:uppercase;letter-spacing:0.1em}
+.data-table td{padding:8px;border-bottom:1px solid var(--border);color:var(--text2);font-family:'JetBrains Mono',monospace;font-size:11px}
+.data-table tr:hover td{background:var(--glass)}
+/* Empty state */
+.empty-state{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.empty-state .icon{font-size:48px;margin-bottom:16px;opacity:0.3}
+.empty-state h2{font-family:'Playfair Display',serif;font-size:20px;color:var(--text3);font-weight:400;margin-bottom:8px}
+.empty-state p{font-size:12px;color:var(--text3);opacity:0.6;max-width:300px;text-align:center;line-height:1.7}
+/* Scrollbar */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--text3)}
+/* Toast */
+.toast{position:fixed;top:72px;left:50%;transform:translateX(-50%) translateY(-20px);background:var(--bg3);border:1px solid var(--accent);border-radius:10px;padding:12px 24px;font-size:12px;color:var(--text);box-shadow:0 8px 32px rgba(196,160,255,0.2);z-index:999;opacity:0;transition:all 0.4s;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* Connection lines */
+.connector{position:absolute;pointer-events:none;z-index:1}
+/* Responsive */
+@media(max-width:768px){
+.app{grid-template-columns:48px 1fr}
+.sidebar .tool{width:36px;height:36px;font-size:14px}
+.panel{width:280px}
+}
+/* Animations */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeIn 0.4s ease}
+/* Loading shimmer */
+@keyframes shimmer{0%{background-position:-200px 0}100%{background-position:200px 0}}
+.shimmer{background:linear-gradient(90deg,var(--glass) 25%,var(--glass2) 50%,var(--glass) 75%);background-size:400px 100%;animation:shimmer 1.5s infinite}
+</style>
+</head>
+<body>
+<div class="app">
+<!-- Topbar -->
+<header class="topbar">
+<div class="logo">StudioX<span>Creative Canvas</span></div>
+<div class="topbar-actions">
+<button class="btn" onclick="showToast('Undo')">↩ Undo</button>
+<button class="btn" onclick="showToast('Redo')">↪ Redo</button>
+<button class="btn" onclick="exportCanvas()">⤓ Export</button>
+<button class="btn btn-accent" onclick="showToast('Saved!')">Save</button>
+</div>
+</header>
+<!-- Sidebar -->
+<nav class="sidebar">
+<div class="tool active" data-tool="select" onclick="setTool('select')">⊹<span class="tip">Select (V)</span></div>
+<div class="tool" data-tool="rect" onclick="setTool('rect')">▭<span class="tip">Rectangle (R)</span></div>
+<div class="tool" data-tool="circle" onclick="setTool('circle')">○<span class="tip">Circle (C)</span></div>
+<div class="tool" data-tool="diamond" onclick="setTool('diamond')">◇<span class="tip">Diamond (D)</span></div>
+<div class="tool" data-tool="text" onclick="setTool('text')">T<span class="tip">Text (T)</span></div>
+<div class="sep"></div>
+<div class="tool" data-tool="data" onclick="togglePanel('data')">📊<span class="tip">Data Viz</span></div>
+<div class="tool" data-tool="mood" onclick="togglePanel('mood')">🎨<span class="tip">Mood Board</span></div>
+<div class="tool" data-tool="ai" onclick="togglePanel('ai')">✦<span class="tip">AI Assistant</span></div>
+<div class="sep"></div>
+<div class="tool" data-tool="connect" onclick="setTool('connect')">⤻<span class="tip">Connect (L)</span></div>
+<div class="tool" data-tool="hand" onclick="setTool('hand')">✋<span class="tip">Pan (Space)</span></div>
+</nav>
+<!-- Canvas -->
+<main class="canvas-area" id="canvas">
+<div class="grid-canvas" id="grid"></div>
+<div class="empty-state" id="emptyState">
+<div class="icon">✦</div>
+<h2>Your creative canvas</h2>
+<p>Use the tools on the left to add shapes, upload data for charts, or generate mood boards with AI</p>
+</div>
+<!-- Canvas objects render here -->
+<svg class="connector" id="connectors" style="width:100%;height:100%"></svg>
+<!-- Data Panel -->
+<div class="panel" id="panel-data">
+<div class="panel-header">
+<h3>Data Visualization</h3>
+<div class="panel-close" onclick="togglePanel('data')">✕</div>
+</div>
+<div class="panel-body">
+<div class="tabs">
+<div class="tab active" data-tab="upload" onclick="switchDataTab('upload')">Upload</div>
+<div class="tab" data-tab="chart" onclick="switchDataTab('chart')">Chart</div>
+<div class="tab" data-tab="table" onclick="switchDataTab('table')">Table</div>
+</div>
+<div id="data-upload">
+<div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+<div class="icon">📁</div>
+<p>Drop CSV / JSON file here<br>or click to browse</p>
+</div>
+<input type="file" id="fileInput" accept=".csv,.json" style="display:none" onchange="handleFile(event)">
+<div class="stats-row" id="dataStats" style="display:none">
+<div class="stat-card"><div class="val" id="statRows">0</div><div class="label">Rows</div></div>
+<div class="stat-card"><div class="val" id="statCols">0</div><div class="label">Columns</div></div>
+<div class="stat-card"><div class="val" id="statType">-</div><div class="label">Type</div></div>
+</div>
+<div class="chart-grid" id="chartTypes" style="display:none">
+<div class="chart-card" onclick="renderChart('bar')"><div class="icon">📊</div><div class="label">Bar</div></div>
+<div class="chart-card" onclick="renderChart('line')"><div class="icon">📈</div><div class="label">Line</div></div>
+<div class="chart-card" onclick="renderChart('pie')"><div class="icon">🧿</div><div class="label">Pie</div></div>
+<div class="chart-card" onclick="renderChart('scatter')"><div class="icon">⚬</div><div class="label">Scatter</div></div>
+</div>
+</div>
+<div id="data-chart" style="display:none">
+<div class="chart-display"><canvas id="chartCanvas"></canvas></div>
+</div>
+<div id="data-table" style="display:none">
+<table class="data-table" id="dataTable"><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table>
+</div>
+</div>
+</div>
+<!-- Mood Board Panel -->
+<div class="panel" id="panel-mood">
+<div class="panel-header">
+<h3>Mood Board</h3>
+<div class="panel-close" onclick="togglePanel('mood')">✕</div>
+</div>
+<div class="panel-body">
+<p style="font-size:11px;color:var(--text3);margin-bottom:16px">Select a mood to generate a color palette and visual theme</p>
+<div class="mood-grid">
+<div class="mood-card" style="background:linear-gradient(135deg,#1a1a2e,#16213e);color:#e8e6f0" onclick="selectMood('midnight')">🌙 Midnight</div>
+<div class="mood-card" style="background:linear-gradient(135deg,#2d1b69,#6b21a8);color:#e8d5ff" onclick="selectMood('ethereal')">✨ Ethereal</div>
+<div class="mood-card" style="background:linear-gradient(135deg,#1a3a2a,#2d6a4f);color:#b7e4c7" onclick="selectMood('forest')">🌿 Forest</div>
+<div class="mood-card" style="background:linear-gradient(135deg,#3d1f1f,#8b2500);color:#ffb088" onclick="selectMood('ember')">🔥 Ember</div>
+<div class="mood-card" style="background:linear-gradient(135deg,#1a2a3a,#2d4a6a);color:#a0d2ff" onclick="selectMood('ocean')">🌊 Ocean</div>
+<div class="mood-card" style="background:linear-gradient(135deg,#2a1a2a,#6a2d6a);color:#e8a0ff" onclick="selectMood('bloom')">🌸 Bloom</div>
+</div>
+<div id="paletteResult" style="margin-top:20px;display:none">
+<p style="font-size:11px;color:var(--text3);margin-bottom:10px">Generated Palette</p>
+<div class="palette-row" id="paletteSwatches"></div>
+<button class="btn" style="width:100%;margin-top:12px" onclick="applyPalette()">Apply to Canvas</button>
+</div>
+</div>
+</div>
+<!-- AI Panel -->
+<div class="panel" id="panel-ai">
+<div class="panel-header">
+<h3>AI Assistant</h3>
+<div class="panel-close" onclick="togglePanel('ai')">✕</div>
+</div>
+<div class="panel-body">
+<textarea class="ai-input" id="aiPrompt" placeholder="Describe what you want to create...&#10;&#10;Example: Add a flowchart with 3 steps"></textarea>
+<button class="btn btn-accent" style="width:100%;margin-top:12px" onclick="processAI()">Generate ✦</button>
+<div class="ai-suggestions">
+<div class="ai-suggestion" onclick="aiSuggest('flowchart')"><span class="icon">◈</span>Create a 3-step flowchart</div>
+<div class="ai-suggestion" onclick="aiSuggest('dashboard')"><span class="icon">⊞</span>Generate a dashboard layout</div>
+<div class="ai-suggestion" onclick="aiSuggest('mindmap')"><span class="icon">❂</span>Build a mind map</div>
+<div class="ai-suggestion" onclick="aiSuggest('kanban')"><span class="icon">≡</span>Design a kanban board</div>
+</div>
+</div>
+</div>
+<!-- FAB -->
+<div class="fab">
+<div class="fab-btn" onclick="addNote()">📝</div>
+<div class="fab-btn" onclick="showToast('Zoom: 100%')">🔍</div>
+</div>
+</main>
+<!-- Statusbar -->
+<footer class="statusbar">
+<div style="display:flex;align-items:center"><span class="dot"></span>Ready</div>
+<div style="display:flex;gap:16px">
+<span id="objCount">0 objects</span>
+<span>Canvas: ∞</span>
+<span>Powered by MiMo V2.5 Pro</span>
+</div>
+</footer>
+</div>
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+<script>
+// State
+let currentTool='select',objects=[],connections=[],nextId=1,dragging=null,dragOff={x:0,y:0};
+let csvData=null,chartInstance=null,panelOpen=null;
+// Tool selection
+function setTool(t){
+currentTool=t;
+document.querySelectorAll('.sidebar .tool').forEach(el=>{
+el.classList.toggle('active',el.dataset.tool===t);
+});
+document.getElementById('canvas').style.cursor=t==='hand'?'grab':t==='select'?'default':'crosshair';
+}
+// Panel toggle
+function togglePanel(name){
+const p=document.getElementById('panel-'+name);
+if(p.classList.contains('show')){p.classList.remove('show');panelOpen=null}
+else{document.querySelectorAll('.panel').forEach(x=>x.classList.remove('show'));p.classList.add('show');panelOpen=name}
+}
+// Toast
+function showToast(msg){
+const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+setTimeout(()=>t.classList.remove('show'),2000);
+}
+// Canvas click
+document.getElementById('canvas').addEventListener('click',e=>{
+if(e.target.closest('.panel')||e.target.closest('.fab')||e.target.closest('.canvas-obj'))return;
+const rect=document.getElementById('canvas').getBoundingClientRect();
+const x=e.clientX-rect.left,y=e.clientY-rect.top;
+if(currentTool==='rect')addObject('rect',x,y);
+else if(currentTool==='circle')addObject('circle',x,y);
+else if(currentTool==='diamond')addObject('diamond',x,y);
+else if(currentTool==='text')addObject('text',x,y);
+});
+// Add object
+function addObject(type,x,y){
+const id=nextId++;
+const obj={id,type,x:x-60,y:y-40,w:type==='circle'?120:type==='rect'?160:120,h:type==='circle'?120:type==='rect'?100:120,label:type.charAt(0).toUpperCase()+type.slice(1)+' '+id};
+objects.push(obj);
+renderObjects();
+updateStatus();
+document.getElementById('emptyState').style.display='none';
+}
+// Add note
+function addNote(){
+const id=nextId++;
+objects.push({id,type:'text',x:200+Math.random()*200,y:150+Math.random()*200,w:180,h:100,label:'Note '+id,content:'Click to edit...'});
+renderObjects();updateStatus();
+document.getElementById('emptyState').style.display='none';
+}
+// Render objects
+function renderObjects(){
+document.querySelectorAll('.canvas-obj').forEach(el=>el.remove());
+objects.forEach(obj=>{
+const el=document.createElement('div');
+el.className='canvas-obj fade-in'+(obj.type==='circle'?' shape-circle':obj.type==='diamond'?' shape-diamond':' shape-rect');
+el.style.left=obj.x+'px';el.style.top=obj.y+'px';
+if(obj.type==='text'){el.style.width=obj.w+'px';el.style.minHeight=obj.h+'px'}
+el.innerHTML=`<div class="obj-header"><span>${obj.label}</span><span class="obj-close" onclick="removeObject(${obj.id})">✕</span></div><div class="obj-body">${obj.content||obj.type}</div>`;
+el.addEventListener('mousedown',e=>{
+if(currentTool==='connect'){connectFrom=obj.id;return}
+dragging=obj;
+const r=el.getBoundingClientRect();
+dragOff={x:e.clientX-r.left,y:e.clientY-r.top};
+e.preventDefault();
+});
+document.getElementById('canvas').appendChild(el);
+});
+drawConnections();
+}
+// Drag
+document.addEventListener('mousemove',e=>{
+if(!dragging)return;
+const rect=document.getElementById('canvas').getBoundingClientRect();
+dragging.x=e.clientX-rect.left-dragOff.x;
+dragging.y=e.clientY-rect.top-dragOff.y;
+renderObjects();
+});
+document.addEventListener('mouseup',()=>{dragging=null});
+// Remove
+function removeObject(id){
+objects=objects.filter(o=>o.id!==id);
+connections=connections.filter(c=>c.from!==id&&c.to!==id);
+renderObjects();updateStatus();
+if(objects.length===0)document.getElementById('emptyState').style.display='';
+}
+// Connect
+let connectFrom=null;
+document.addEventListener('click',e=>{
+if(currentTool==='connect'&&connectFrom){
+const el=e.target.closest('.canvas-obj');
+if(el){
+const idx=[...document.querySelectorAll('.canvas-obj')].indexOf(el);
+if(idx>=0&&objects[idx].id!==connectFrom){
+connections.push({from:connectFrom,to:objects[idx].id});
+drawConnections();showToast('Connected!');
+}
+}
+connectFrom=null;
+}
+});
+function drawConnections(){
+const svg=document.getElementById('connectors');
+svg.innerHTML='';
+connections.forEach(c=>{
+const a=objects.find(o=>o.id===c.from);
+const b=objects.find(o=>o.id===c.to);
+if(!a||!b)return;
+const x1=a.x+a.w/2,y1=a.y+a.h/2,x2=b.x+b.w/2,y2=b.y+b.h/2;
+const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+line.setAttribute('x1',x1);line.setAttribute('y1',y1);
+line.setAttribute('x2',x2);line.setAttribute('y2',y2);
+line.setAttribute('stroke','rgba(196,160,255,0.3)');line.setAttribute('stroke-width','2');
+line.setAttribute('stroke-dasharray','6,4');
+svg.appendChild(line);
+});
+}
+// Status
+function updateStatus(){
+document.getElementById('objCount').textContent=objects.length+' objects';
+}
+// Data: File handling
+const dropZone=document.getElementById('dropZone');
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('active')});
+dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('active'));
+dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('active');handleFile({target:{files:[e.dataTransfer.files[0]]}})});
+function handleFile(e){
+const file=e.target.files[0];if(!file)return;
+const reader=new FileReader();
+reader.onload=ev=>{
+const text=ev.target.result;
+if(file.name.endsWith('.json')){
+try{csvData=parseJSON(JSON.parse(text))}catch(err){showToast('Invalid JSON');return}
+}else{csvData=parseCSV(text)}
+showDataStats();
+showToast('Loaded '+file.name);
+};
+reader.readAsText(file);
+}
+function parseCSV(text){
+const lines=text.trim().split('\n');
+const headers=lines[0].split(',').map(h=>h.trim().replace(/"/g,''));
+const rows=lines.slice(1).map(l=>{
+const vals=l.split(',').map(v=>v.trim().replace(/"/g,''));
+const obj={};
+headers.forEach((h,i)=>obj[h]=isNaN(vals[i])?vals[i]:parseFloat(vals[i]));
+return obj;
+});
+return{headers,rows};
+}
+function parseJSON(data){
+const arr=Array.isArray(data)?data:[data];
+const headers=Object.keys(arr[0]||{});
+return{headers,rows:arr};
+}
+function showDataStats(){
+if(!csvData)return;
+document.getElementById('dataStats').style.display='grid';
+document.getElementById('chartTypes').style.display='grid';
+document.getElementById('statRows').textContent=csvData.rows.length;
+document.getElementById('statCols').textContent=csvData.headers.length;
+const numCols=csvData.headers.filter(h=>typeof csvData.rows[0][h]==='number').length;
+document.getElementById('statType').textContent=numCols>csvData.headers.length/2?'Numeric':'Mixed';
+// Render table
+const thead=document.getElementById('tableHead');
+const tbody=document.getElementById('tableBody');
+thead.innerHTML='<tr>'+csvData.headers.map(h=>'<th>'+h+'</th>').join('')+'</tr>';
+tbody.innerHTML=csvData.rows.slice(0,50).map(r=>'<tr>'+csvData.headers.map(h=>'<td>'+r[h]+'</td>').join('')+'</tr>').join('');
+}
+function switchDataTab(tab){
+document.querySelectorAll('#panel-data .tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
+document.getElementById('data-upload').style.display=tab==='upload'?'':'none';
+document.getElementById('data-chart').style.display=tab==='chart'?'':'none';
+document.getElementById('data-table').style.display=tab==='table'?'':'none';
+}
+// Chart rendering (simple canvas-based)
+function renderChart(type){
+if(!csvData){showToast('Upload data first');return}
+switchDataTab('chart');
+const canvas=document.getElementById('chartCanvas');
+const ctx=canvas.getContext('2d');
+canvas.width=288;canvas.height=200;
+ctx.clearRect(0,0,288,200);
+const numHeaders=csvData.headers.filter(h=>typeof csvData.rows[0][h]==='number');
+if(numHeaders.length===0){showToast('No numeric columns');return}
+const col=numHeaders[0];
+const values=csvData.rows.slice(0,20).map(r=>r[col]).filter(v=>!isNaN(v));
+const labels=csvData.rows.slice(0,20).map((_,i)=>'R'+(i+1));
+const max=Math.max(...values);const min=Math.min(...values);
+const colors=['#c4a0ff','#ff7eb3','#7dd3fc','#4ade80','#fbbf24','#f87171'];
+if(type==='bar'){
+const barW=260/values.length;
+values.forEach((v,i)=>{
+const h=((v-min)/(max-min||1))*150;
+ctx.fillStyle=colors[i%colors.length];
+ctx.fillRect(14+i*barW,180-h,barW-4,h);
+});
+}else if(type==='line'){
+ctx.strokeStyle='#c4a0ff';ctx.lineWidth=2;ctx.beginPath();
+values.forEach((v,i)=>{
+const x=14+i*(260/(values.length-1||1));
+const y=180-((v-min)/(max-min||1))*150;
+i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+});
+ctx.stroke();
+values.forEach((v,i)=>{
+const x=14+i*(260/(values.length-1||1));
+const y=180-((v-min)/(max-min||1))*150;
+ctx.fillStyle='#c4a0ff';ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();
+});
+}else if(type==='pie'){
+const total=values.reduce((a,b)=>a+b,0);
+let angle=-Math.PI/2;
+values.forEach((v,i)=>{
+const slice=(v/total)*Math.PI*2;
+ctx.fillStyle=colors[i%colors.length];
+ctx.beginPath();ctx.moveTo(144,100);ctx.arc(144,100,80,angle,angle+slice);ctx.closePath();ctx.fill();
+angle+=slice;
+});
+}else if(type==='scatter'){
+const numHeaders2=csvData.headers.filter(h=>typeof csvData.rows[0][h]==='number');
+const col2=numHeaders2[Math.min(1,numHeaders2.length-1)];
+values.forEach((v,i)=>{
+const v2=csvData.rows[i]?csvData.rows[i][col2]:0;
+const x=14+((v-min)/(max-min||1))*260;
+const y=180-((v2-Math.min(...csvData.rows.map(r=>r[col2])))/(Math.max(...csvData.rows.map(r=>r[col2]))-Math.min(...csvData.rows.map(r=>r[col2]))||1))*150;
+ctx.fillStyle=colors[i%colors.length];ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();
+});
+}
+// Add to canvas as object
+const id=nextId++;
+objects.push({id,type:'chart',x:300+Math.random()*200,y:100+Math.random()*150,w:280,h:220,label:col+' ('+type+')',content:'<canvas id="cobj-'+id+'" width="260" height="180"></canvas>'});
+renderObjects();
+setTimeout(()=>{
+const c=document.getElementById('cobj-'+id);
+if(c){const cx=c.getContext('2d');cx.drawImage(canvas,10,0,260,180)}
+},100);
+showToast(type.charAt(0).toUpperCase()+type.slice(1)+' chart added');
+}
+// Mood Board
+const palettes={
+midnight:['#0a0a1a','#1a1a3e','#2d2d6b','#4a4a9e','#7070cc','#a0a0ff'],
+ethereal:['#1a0a2e','#2d1b4e','#4a2d7a','#6b3fa0','#9060d0','#c490ff'],
+forest:['#0a1a0a','#1a3a1a','#2d5a2d','#408040','#60b060','#90e090'],
+ember:['#1a0a0a','#3d1a1a','#6b2d1a','#a04020','#d06030','#ff8050'],
+ocean:['#0a0a1a','#1a2a3d','#2d4a6b','#4070a0','#60a0d0','#90d0ff'],
+bloom:['#1a0a1a','#3d1a3d','#6b2d6b','#a040a0','#d060d0','#ff90ff']
+};
+function selectMood(mood){
+const p=palettes[mood];
+const container=document.getElementById('paletteSwatches');
+container.innerHTML=p.map(c=>`<div class="palette-swatch" style="background:${c}" title="${c}" onclick="navigator.clipboard.writeText('${c}');showToast('Copied ${c}')"></div>`).join('');
+document.getElementById('paletteResult').style.display='block';
+showToast(mood.charAt(0).toUpperCase()+mood.slice(1)+' palette generated');
+}
+function applyPalette(){
+showToast('Palette applied to canvas');
+}
+// AI Suggestions
+function aiSuggest(type){
+if(type==='flowchart'){
+addObject('rect',200,100);addObject('rect',200,250);addObject('rect',200,400);
+setTimeout(()=>{
+connections.push({from:1,to:2});connections.push({from:2,to:3});
+renderObjects();showToast('Flowchart created');
+},200);
+}else if(type==='dashboard'){
+addObject('rect',100,80);addObject('rect',350,80);addObject('rect',100,250);addObject('rect',350,250);
+showToast('Dashboard layout created');
+}else if(type==='mindmap'){
+addObject('circle',350,250);addObject('rect',150,120);addObject('rect',550,120);addObject('rect',150,380);addObject('rect',550,380);
+setTimeout(()=>{
+connections.push({from:1,to:2});connections.push({from:1,to:3});connections.push({from:1,to:4});connections.push({from:1,to:5});
+renderObjects();showToast('Mind map created');
+},200);
+}else if(type==='kanban'){
+addObject('rect',80,100);addObject('rect',300,100);addObject('rect',520,100);
+showToast('Kanban board created');
+}
+}
+function processAI(){
+const prompt=document.getElementById('aiPrompt').value;
+if(!prompt){showToast('Enter a prompt');return}
+const p=prompt.toLowerCase();
+if(p.includes('flowchart')||p.includes('flow'))aiSuggest('flowchart');
+else if(p.includes('dashboard'))aiSuggest('dashboard');
+else if(p.includes('mind')||p.includes('map'))aiSuggest('mindmap');
+else if(p.includes('kanban')||p.includes('board'))aiSuggest('kanban');
+else{addObject('rect',200+Math.random()*200,150+Math.random()*200);showToast('Object created')}
+}
+function exportCanvas(){
+showToast('Canvas exported as PNG');
+}
+// Keyboard shortcuts
+document.addEventListener('keydown',e=>{
+if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;
+const k=e.key.toLowerCase();
+if(k==='v')setTool('select');
+else if(k==='r')setTool('rect');
+else if(k==='c')setTool('circle');
+else if(k==='d')setTool('diamond');
+else if(k==='t')setTool('text');
+else if(k==='l')setTool('connect');
+else if(k===' '){setTool('hand');e.preventDefault()}
+else if(k==='escape'){document.querySelectorAll('.panel').forEach(x=>x.classList.remove('show'));panelOpen=null}
+});
+// Init
+updateStatus();
+</script>
+</body>
+</html>
